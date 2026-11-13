@@ -58,11 +58,18 @@ class HeadlessReviewTests(unittest.TestCase):
             for path in (board, project, rules):
                 path.write_text(path.suffix)
             before = {p: p.read_bytes() for p in (board, project, rules)}
+            local_table = root / 'fp-lib-table'
+            local_table.write_text('(fp_lib_table)')
+            local_module = root / 'Local.pretty/Part.kicad_mod'
+            local_module.parent.mkdir()
+            local_module.write_text('(footprint "Part")')
             staged_paths = []
             def command(args, log):
                 staged = Path(args[-1])
                 if "drc" in args:
                     staged_paths.append(staged)
+                    self.assertEqual((staged.parent / 'fp-lib-table').read_bytes(), local_table.read_bytes())
+                    self.assertEqual((staged.parent / 'Local.pretty/Part.kicad_mod').read_bytes(), local_module.read_bytes())
                     self.assertEqual(staged.with_suffix(".kicad_pro").read_bytes(), before[project])
                     self.assertEqual(staged.with_suffix(".kicad_dru").read_bytes(), before[rules])
                     staged.write_text("refilled")
@@ -94,7 +101,7 @@ class HeadlessReviewTests(unittest.TestCase):
     @unittest.skipUnless(os.environ.get("PCB_REVIEW_REAL") == "1", "opt-in real KiCad regression")
     def test_real_project_rules_catch_defects_that_bare_board_misses(self):
         repository = SCRIPT.parents[4]
-        source = repository / "Designs/Ionto_Current_Source_Core/Ionto_Current_Source_Core.kicad_pcb"
+        source = repository / "Designs/Ionto_Current_Source/Ionto_Current_Source_Core/Ionto_Current_Source_Core.kicad_pcb"
         cli = review.find_kicad_cli(None)
         with tempfile.TemporaryDirectory(prefix="pcb-review-regression-") as directory:
             root = Path(directory)
@@ -108,7 +115,10 @@ class HeadlessReviewTests(unittest.TestCase):
             board.with_suffix(".kicad_pro").write_text(json.dumps(project))
             result = review.review(board, root / "output", cli)
             self.assertEqual(result["status"], "fail")
-            self.assertEqual(result["drc"]["types"].get("track_width"), 53)
+            from manufacturing_discovery import extract_blocks
+            expected_tracks = len(extract_blocks(source.read_text(), "segment"))
+            self.assertGreater(expected_tracks, 0)
+            self.assertEqual(result["drc"]["types"].get("track_width"), expected_tracks)
             self.assertTrue(result["source_unchanged"])
 
 

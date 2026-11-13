@@ -6,8 +6,8 @@ Read the repository and scoped `AGENTS.md` files, then the relevant skill and ta
 
 ## Changes
 
-- Keep one design under `Designs/<Meaningful_Name>/`.
-- Explain design intent, sources, assumptions, and fabrication constraints.
+- Follow the directory contract in [`Designs/AGENTS.md`](Designs/AGENTS.md).
+- Record final specifications, sources, interfaces and fabrication constraints.
 - Update `VALIDATION.md` with measured ERC/DRC and visual-review evidence.
 - Keep generated scratch data in the operating-system temporary directory or ignored `.work/`.
 - Do not commit KiCad locks, editor-local state, router exchanges, caches, or unexplained reports.
@@ -37,7 +37,7 @@ Run the complete check before publishing:
 python3 tools/pcbflow/repository/scripts/check_repository_growth.py --all-tracked --history --report-worktree
 ```
 
-Ordinary Git rejects files larger than 5 MiB, images larger than 2 MiB, reader-facing binary documents outside a design's `assets/` directory, and disposable archives, office containers, or videos. It also stops when untracked data exceeds 500 files or 25 MiB, or ignored data exceeds 2,000 files or 50 MiB. Do not bypass the check. Put reproducible source data in reviewable text, use release assets for generated publication packages, and establish Git LFS deliberately before adding a necessary large binary.
+The growth checker defines the file-size, artifact and workspace limits. Keep reproducible sources as reviewable text, reader-facing binary documents under the owning design's `assets/`, and disposable data in temporary storage. Configure Git LFS before adding a required large binary.
 
 ## Review Checklist
 

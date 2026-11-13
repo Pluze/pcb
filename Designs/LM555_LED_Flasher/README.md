@@ -17,13 +17,9 @@ An educational astable 555 timer that flashes one LED. The design adapts the cla
 
 The timing network follows the standard astable relationship approximately described by `f = 1.44 / ((R1 + 2R2) × C1)`. Actual flash rate depends on component tolerance, leakage, and the chosen 555 variant.
 
-## Component Strategy
+## Components and assembly
 
-All board-mounted parts are SMT. The 0805 LED remains visible and hand-solderable; the 0603 passives keep the board compact without forcing unusually small geometry.
-
-`C1` does not electrically have to be electrolytic. This implementation uses an SMD aluminum electrolytic because its effective 10 µF capacitance is more predictable across a typical low-voltage supply than a small high-value MLCC subject to DC-bias derating. A ceramic alternative should use an adequately rated 1206 or 1210 X7R part, verify effective capacitance at the actual bias voltage, and recalculate the timing range.
-
-`D1` is intentionally generic because the classroom reference does not specify color or optical output. Select a real 0805 LED whose forward voltage and current are compatible with the supply, LM555 output capability, and `R3`; re-evaluate `R3` if those assumptions change.
+All board-mounted parts are SMT. Passives use 0603, the indicator uses 0805, and C1 is a 10 microfarad SMD aluminum electrolytic. Select the exact LED color, forward voltage and current rating for the supply and R3. Confirm C1 voltage rating and effective capacitance at the operating supply.
 
 ## Layout Intent
 
@@ -34,17 +30,13 @@ All board-mounted parts are SMT. The 0805 LED remains visible and hand-solderabl
 - The connector is placed at the left edge, the LED/output section follows it, the timer occupies the center, and timing components sit to the right.
 - Designators and polarity marks are kept upright, visible, and inside the board.
 
-## Reference Adaptation
-
-The schematic preserves the classroom circuit's recognizable power rails, 555 pin relationships, timing divider, control bypass, and LED output path. Layout geometry was adjusted where KiCad symbol geometry, SMT packages, electrical loop length, or silkscreen readability required it.
-
 ![Schematic](assets/schematic.png)
 
 ## Manufacturing Outputs
 
 [`fabrication/u4/LM555_LED_Flasher/`](fabrication/u4/LM555_LED_Flasher/) contains the PCB-derived CircuitPro package. [`fabrication/lightburn/LM555_LED_Flasher/`](fabrication/lightburn/LM555_LED_Flasher/) contains the PCB-derived front solder-mask DXF. The shared exporter infers the used copper side, mask side, and absence of drill data directly from the KiCad PCB.
 
-The project routing menu now includes approximately 6–20 mil sizes, with a 0.25 mm
+The project routing menu includes approximately 6–20 mil sizes, with a 0.25 mm
 default, a selectable 0.1524 mm minimum and 0.20 mm clearance. The optimized 62-segment routing totals 123.26 mm. The generated [`variants/LM555_LED_Flasher_With_Pour.kicad_pcb`](variants/LM555_LED_Flasher_With_Pour.kicad_pcb)
 uses the repository's 0.50 mm GND pour clearance and edge inset. Corresponding
 `LM555_LED_Flasher_With_Pour` directories under all three fabrication formats contain the
@@ -52,14 +44,9 @@ second production option. The primary board remains the routing-only source.
 
 ![PCB top view with copper pour](assets/pcb-top-with-pour.png)
 
-## Limitations
+## Assembly checks
 
-This is a reference and experimental design, not a production release. Confirm the exact LM555 variant, supply range, LED, capacitor voltage rating, connector polarity, fabrication rules, and assembly process before building it.
-
-U1 pin 1 uses explicit GND routing with no direct zone connection (`zone_connect 0`).
-The 0.50 mm pour moat otherwise allowed only one thermal spoke at that pad; this
-local assembly choice removes the starved thermal without relaxing the DRC rule.
-Pad geometry and net assignment are unchanged.
+Confirm the exact LM555 supply range, LED current, capacitor voltage rating and connector polarity. U1 pin 1 uses explicit GND routing with `zone_connect 0`; the remaining pour follows the repository profile. Bench timing and assembly results are recorded in VALIDATION.md.
 
 ## Supplier Gerbers and unified build
 

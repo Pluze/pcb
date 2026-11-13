@@ -116,6 +116,10 @@ Known routing for recurring signatures:
 
 For computer-use fallback, load the current automation documentation before the first nontrivial action and use the documented accessibility methods exactly; do not guess method names or argument shapes. GUI is not a fallback for zone refill, DRC, 2-D review, or 3-D review: prefer `tools/pcbflow/kicad/scripts/headless_pcb_review.py`, which copies the board to an operating-system temporary directory, refills and saves only that copy, runs JSON DRC, exports a fitted SVG, renders a top PNG, retains detailed logs, proves the source hash unchanged, and returns one compact record. Inspect its PNG and SVG directly. Within one design iteration, close the editor once and apply every currently known file-backed change before headless review. Use at most one GUI transaction only for an operation or visual question that the discovered IPC, CLI, file, and render paths cannot answer. Do not reopen between individual geometry fixes, inspect the full accessibility tree after each keystroke, or navigate the file picker repeatedly. If one batched open or close fails, re-inspect/rebind once; a second failure requires changing mechanism rather than another click sequence.
 
+## Native Python input boundary
+
+Validate complete quoted strings and balanced parentheses before passing generated PCB text to a native Python worker. Use balanced S-expression extraction for net names containing parentheses. The routing worker input guard and its regression tests enforce this boundary. Inspect the installed SWIG API before component edits and validate a staged result before replacing a saved source.
+
 ## Safe file and editor behavior
 
 - Read existing project files and locks before editing.

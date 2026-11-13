@@ -11,15 +11,13 @@ Validated with KiCad 10.0.6. Commands run from the repository root:
 - ERC: 0 errors and 0 warnings.
 - Native exported-netlist comparison: 8 components, 22 physical endpoints, zero
   value/footprint/connectivity differences; source hashes remain unchanged.
-- All 8 references lack structured schematic MPN fields; exact procurement
-  identity remains a separate evidence scope.
+- Structured MPN fields remain to be populated for all 8 references.
 - Routing: 62 F.Cu segments, 123.2619 mm total, 0.25 mm width, zero vias, jumpers,
   non-45-degree segments and degree-two right-angle bends. Selectable 6 mil is unused.
 - Routing-only and refilled-pour boards: 0 DRC errors, 0 unconnected items, and
   8 retained library mismatch warnings for customized footprints per board.
 - Pour spacing and thermals follow the repository profile. U1 pin 1 uses explicit
-  GND routing with no direct zone connection (zone_connect 0), avoiding a starved
-  thermal without relaxing DRC. Pad geometry and net assignment are unchanged.
+  GND routing and zone_connect 0.
 - U4, LightBurn and Gerber freshness audits pass for both variants. The board has
   front copper and mask only, with zero drill hits. Gerber includes every declared
   layer, the native job and matching drill files.

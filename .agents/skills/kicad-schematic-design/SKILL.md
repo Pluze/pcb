@@ -28,7 +28,7 @@ Do not turn a common power net into a page-spanning physical rail when that rail
 - Reserve visible corridors for signal, feedback, supply, and return wiring. Use deliberate whitespace between modules but do not scatter a simple circuit across the page.
 - Perform an unwired review: function, direction, polarity, port order, likely bends, text clearance, and whether placement alone communicates structure.
 
-Derive the layout from the circuit rather than from a fixed template:
+Derive the layout from the circuit:
 
 - Identify the dominant energy, signal, control, feedback, and return paths. Give each important path a readable visual spine, then arrange the spines in the causal order of the design.
 - Put sources and inputs at the entry side of the sheet, controlled or transforming elements near the center of their function, and loads, outputs, or downstream interfaces at the exit side. Choose left-to-right or top-to-bottom per module and use it consistently.
@@ -36,7 +36,7 @@ Derive the layout from the circuit rather than from a fixed template:
 - Align directly interacting pins and parts before wiring. A straight functional relationship is preferable to a compact placement that requires several turns or hides causality.
 - Show important current and return paths as continuous topology when they explain circuit behavior. Use local common-power symbols when a page-wide rail would add crossings or conceal the functional paths.
 - Put external connectors near the boundary of their functional block, orient their pins toward the circuit, and place test points directly on the measured path or on a short perpendicular branch.
-- Judge compactness by information density, not by minimum area. Preserve enough whitespace to separate functions, feedback loops, annotations, and crossing-free routing, but do not scatter a simple circuit into isolated islands.
+- Keep functional groups compact, with enough space for readable feedback, annotations and crossing-free routing.
 
 Concept images or generated diagrams may be used as composition references for block proportion, whitespace, alignment, and information hierarchy. Never inherit their pin numbers, wires, junctions, or component topology without independently rebuilding them from the pin-level electrical model and passing schematic validation.
 
@@ -69,12 +69,6 @@ Treat a failed route as design feedback, not an invitation to repeat blind attem
 2. If it succeeds alone, identify the earlier route consuming the corridor. Change priority only when that matches circuit readability; otherwise move symbols or define a deliberate lane.
 3. For GND/VCC/VDD and similar shared planes, consider local power symbols or compact labeled branches before creating a long physical tree.
 4. Stop after the failure class is known. Make one reasoned design change, then re-run the full dry-run. Record new generic failure patterns in the router or this skill only after the remedy is validated.
-
-Extracted reference architecture:
-
-- From `circuit-synth`: explicit nets, circuit functions, hierarchy, reusable patterns, deterministic regeneration, source-reference synchronization, and hybrid code/KiCad refinement.
-- From `kicad-sch-api`: exact format preservation, schematic-space transforms, 1.27 mm grid discipline, transformed pins, component bounds, connectivity tracing, hierarchy, and Manhattan obstacle routing. Use it as a backend only when it is an approved dependency.
-- From `netlistsvg`: directed port graphs, stable component/port types, layered layout, configurable direction/spacing, crossing minimization, and separation of netlist, symbol appearance, and layout policy. Translate geometry back to real KiCad objects; SVG remains preview evidence only.
 
 ## 6. Verify before PCB synchronization
 

@@ -1,10 +1,10 @@
 # Design Directory Instructions
 
-Each immediate child of `Designs/` is one self-contained hardware design.
+`Designs/` supports standalone designs at `Designs/<Design>/` and project grouping directories at `Designs/<Project>/<Version>/`. Each design/version directory is one self-contained KiCad project. A grouping directory may contain a short index README and independent versions; do not place a competing KiCad project directly in that grouping directory. Grouping does not disable discovery or validation: saved versions remain active unless an explicit archival mechanism is introduced. Generated `variants/`, panels and fabrication outputs remain owned by their version and are not independent projects.
 
 ## Required contract
 
-- Use one meaningful stable name for the directory and matching `.kicad_pro`, `.kicad_sch`, and `.kicad_pcb` files.
+- Use one meaningful stable name for each design/version directory and matching `.kicad_pro`, `.kicad_sch`, and `.kicad_pcb` files.
 - Keep `README.md` for purpose, inputs, assumptions, component strategy, fabrication intent, and unresolved design risks.
 - Keep `VALIDATION.md` as a compact current snapshot of dated, reproducible evidence and explicit waivers—not a chronological log.
 - Keep intentional previews under `assets/`; use `.konnect/project.json` only for durable project-specific tool preferences or explicit exceptions. Common PCB workflow, layout, routing, line-width, copper-pour, and manufacturing defaults live in `.agents/skills/kicad-pcb-layout/references/repository-defaults.json` and must not be copied into each design.

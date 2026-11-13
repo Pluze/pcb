@@ -2,7 +2,7 @@
 
 This design family adapts circular thin-film electrodes to an exposed front copper pad intended for soldering a snap connector. Each board has one centered contact on each side and one centered drilled hole. The front contact is fixed at 8 mm; the back contact follows the thin-film electrode diameter.
 
-The boards are intended for in-house fabrication on an LPKF U4. The machine does not create a plated barrel in this workflow, so the center hole is a manual interconnect: wick solder through the 1.0 mm drill to join the front and back copper, then verify continuity before attaching the film electrode.
+The boards use the LPKF U4 process with a manually soldered center interconnect. Wick solder through the 1.0 mm drill to join front and back copper, then verify continuity before attaching the film electrode.
 
 ## Series
 
@@ -20,7 +20,7 @@ The boards are intended for in-house fabrication on an LPKF U4. The machine does
 | 8/15/25 | ![8 mm front pad on 25 mm board](assets/f8-b15-s25-front.png) | ![15 mm back pad on 25 mm board](assets/f8-b15-s25-back.png) |
 | 8/20/30 | ![8 mm front pad on 30 mm board](assets/f8-b20-s30-front.png) | ![20 mm back pad on 30 mm board](assets/f8-b20-s30-back.png) |
 
-The 20/30 mm, 15/25 mm, and 10/18.75 mm pairs are taken from the centered circle/square geometry in `electrode-size-test.dxf`. The source also explicitly labels a 5 mm electrode but does not contain a completed centered square for it; the 10 mm minimum board requested for this project is therefore used for the 5 mm variant.
+Source: `electrode-size-test.dxf`. The 5 mm electrode uses a 10 mm board; other contact/board dimensions follow the table.
 
 ## Geometry and fabrication contract
 
@@ -28,12 +28,12 @@ The 20/30 mm, 15/25 mm, and 10/18.75 mm pairs are taken from the centered circle
 - Front: centered 8 mm exposed copper on `F.Cu/F.Mask`, with no paste aperture.
 - Back: centered 5, 10, 15, or 20 mm exposed copper on `B.Cu/B.Mask`, with no paste aperture.
 - Center interconnect: 2.0 mm copper diameter, 1.0 mm drilled hole, represented as the `CONTACT` via in KiCad.
-- Physical interconnect: solder must be wicked through the drilled hole because the in-house process does not plate it.
+- Physical interconnect: solder-wicked center hole with front-to-back continuity testing.
 - Outline: centered square from the table; no board side is less than 10 mm.
-- Silkscreen: intentionally absent from both contact regions.
+- Contact regions: exposed copper, with silkscreen excluded.
 - Finish: bare copper or the finish available in the in-house process; clean and prepare the copper appropriately for the selected film-electrode attachment method.
 
-The base project PCB is the largest 8/20/30 mm member. The four independently manufacturable family members are under `variants/`. The schematic is intentionally empty because this is a geometry-defined, single-net passive adapter.
+The base project PCB is the 8/20/30 mm member. Four family members are under `variants/`. The single-net adapter is defined directly by PCB geometry.
 
 ## 150 x 100 mm material-efficient panel
 
@@ -43,15 +43,15 @@ The base project PCB is the largest 8/20/30 mm member. The four independently ma
 - second row: four 25 mm boards and one 18.75 mm board;
 - third row: four 18.75 mm boards and four 10 mm boards.
 
-This yields four 30 mm, four 25 mm, five 18.75 mm, and four 10 mm boards. The finished-board area is 8,257.8125 mm², or 55.05% of the raw material area, compared with 39.53% for exactly three of each. The 17 coupon-cut contours occupy a 129 x 77.75 mm bounding box. A single 130.5 x 79.25 mm processing boundary surrounds them with a 0.75 mm rail and is the only geometry on `Edge.Cuts`. CircuitPro's documented automatic-fiducial example uses 1.5 mm fiducials whose centers are 4 mm outside `BoardOutline`, so the corresponding outside envelope is 140 x 88.75 mm. Centering leaves 5 mm horizontally and 5.625 mm vertically from the fiducial outer edges to the material edges.
+This yields four 30 mm, four 25 mm, five 18.75 mm, and four 10 mm boards. The finished-board area is 8,257.8125 mm², or 55.05% of the raw material area. The 17 coupon-cut contours occupy a 129 x 77.75 mm bounding box. A single 130.5 x 79.25 mm processing boundary surrounds them with a 0.75 mm rail and is the only geometry on `Edge.Cuts`. CircuitPro's documented automatic-fiducial example uses 1.5 mm fiducials whose centers are 4 mm outside `BoardOutline`, so the corresponding outside envelope is 140 x 88.75 mm. Centering leaves 5 mm horizontally and 5.625 mm vertically from the fiducial outer edges to the material edges.
 
-The dashed 150 x 100 mm stock outline and four expected fiducial circles in the KiCad panel are on `Dwgs.User`; they are visual planning aids only. The seventeen finished coupon contours are on `User.1` (`Coupon.Cuts`) so they can be imported separately from the continuous `BoardOutline`. Import the five panel machine files, then let CircuitPro create the actual fiducials from `BoardOutline` at 4 mm distance. Do not assign `Dwgs.User` as a manufacturing layer.
+The dashed 150 x 100 mm stock outline and four expected fiducial circles are reference geometry on `Dwgs.User`. The seventeen finished coupon contours are on `User.1` (`Coupon.Cuts`) so they can be imported separately from the continuous `BoardOutline`. Import the five panel machine files, then let CircuitPro create the actual fiducials from `BoardOutline` at 4 mm distance. Use the manufacturing layer mapping below.
 
 | Front | Back |
 | --- | --- |
 | ![Seventeen-adapter panel, front](assets/panel-17up-150x100-front.png) | ![Seventeen-adapter panel, back](assets/panel-17up-150x100-back.png) |
 
-These reader-facing previews show the seventeen finished coupons after separation. They are rendered from a temporary view-only copy that maps `Coupon.Cuts` to board outlines and omits the continuous processing rail; the manufacturing PCB and exported layer mapping remain unchanged.
+The previews show the seventeen finished coupons after separation.
 
 ## LPKF ProtoLaser U4 fabrication files
 
@@ -67,7 +67,7 @@ sources are under `variants/`; the build publishes the panel as the active targe
 
 ## LightBurn solder-mask templates
 
-[`fabrication/lightburn/`](fabrication/lightburn/) contains millimetre DXF files generated from `F.Mask` or `B.Mask` together with `Edge.Cuts`. Import the DXF for the required side into LightBurn. Front files are top-view geometry; back files remain in KiCad board coordinates, so apply LightBurn's horizontal flip only when the chosen tape-transfer orientation requires it. Laser settings are intentionally not stored in these geometry files.
+[`fabrication/lightburn/`](fabrication/lightburn/) contains millimetre DXF files generated from `F.Mask` or `B.Mask` together with `Edge.Cuts`. Import the DXF for the required side into LightBurn. Front files are top-view geometry; back files remain in KiCad board coordinates, so apply LightBurn's horizontal flip only when the chosen tape-transfer orientation requires it. Set laser parameters in the selected LightBurn process profile.
 
 ## Regenerate the complete family
 
@@ -130,7 +130,7 @@ For another size, the only required geometry inputs remain `FRONT_DIAMETER BACK_
 4. Measure low resistance between the front and back pads before attaching the film electrode.
 5. Attach the thin-film electrode concentrically to the matching back pad and solder the snap connector to the 8 mm front pad.
 
-The 10 mm board has only 1 mm copper-to-edge margin around the 8 mm front pad. It meets the stated minimum size but is the least tolerant of cutter runout, registration error, and edge damage.
+The 10 mm board has 1 mm copper-to-edge margin around the 8 mm front pad.
 
 ## Supplier Gerbers and unified build
 

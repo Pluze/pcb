@@ -13,6 +13,10 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from designs import discover
+from urllib.parse import quote
+
 
 
 EXCLUDED_DIRS = {".git", ".work", "__pycache__", ".pytest_cache"}
@@ -58,19 +62,7 @@ def relative(path: Path, root: Path) -> str:
 
 
 def discover_designs(root: Path, selected: list[str] | None = None) -> list[Path]:
-    designs_root = root / "Designs"
-    if not designs_root.is_dir():
-        raise ValueError("missing Designs directory")
-    designs = sorted(
-        path for path in designs_root.iterdir()
-        if path.is_dir() and (path / f"{path.name}.kicad_pcb").is_file()
-    )
-    if selected:
-        wanted = set(selected)
-        designs = [path for path in designs if path.name in wanted]
-        missing = wanted - {path.name for path in designs}
-        if missing:
-            raise ValueError(f"unknown design(s): {', '.join(sorted(missing))}")
+    designs = discover(root / "Designs", selected)
     if not designs:
         raise ValueError("no active KiCad PCB designs found")
     return designs
@@ -104,6 +96,10 @@ def topology_designs(designs: list[Path], explicitly_selected: bool) -> list[Pat
     return selected
 
 
+def design_id(design: Path, root: Path) -> str:
+    return quote(relative(design, root / "Designs"), safe="")
+
+
 def phase_plan(
     root: Path,
     goal: str,
@@ -117,14 +113,14 @@ def phase_plan(
         / "scripts" / "check_repository_growth.py"
     )
     selection = tuple(
-        item for design in designs for item in ("--design", design.name)
+        item for design in designs for item in ("--design", design.relative_to(root / "Designs").as_posix())
     )
     phases = [Phase("design-contract", cacheable=True)]
     if goal == "pcb-review":
         reviewer = scripts / "headless_pcb_review.py"
         for design in designs:
             phases.append(Phase(
-                f"pcb-review-{design.name}",
+                f"pcb-review-{design_id(design, root)}",
                 (sys.executable, str(reviewer),
                  str(design / f"{design.name}.kicad_pcb")),
             ))
@@ -137,18 +133,18 @@ def phase_plan(
             topology = design / "schematic_topology.json"
             phases.extend((
                 Phase(
-                    f"schematic-route-plan-{design.name}",
+                    f"schematic-route-plan-{design_id(design, root)}",
                     (
                         sys.executable, str(router), str(topology),
-                        "--plan", str(evidence / f"{design.name}-route-plan.json"),
+                        "--plan", str(evidence / f"{design_id(design, root)}-route-plan.json"),
                     ),
                 ),
                 Phase(
-                    f"schematic-validation-{design.name}",
+                    f"schematic-validation-{design_id(design, root)}",
                     (
                         sys.executable, str(validator), str(topology),
-                        "--report", str(evidence / f"{design.name}-validation.json"),
-                        "--render", str(evidence / f"{design.name}-schematic.png"),
+                        "--report", str(evidence / f"{design_id(design, root)}-validation.json"),
+                        "--render", str(evidence / f"{design_id(design, root)}-schematic.png"),
                     ),
                 ),
             ))
@@ -257,7 +253,7 @@ def write_cache(path: Path, cache: dict) -> None:
 
 
 def cache_key(phase: Phase, designs: list[Path]) -> str:
-    scope = ",".join(path.name for path in designs)
+    scope = ",".join(str(path) for path in designs)
     return f"{phase.name}:{scope}"
 
 

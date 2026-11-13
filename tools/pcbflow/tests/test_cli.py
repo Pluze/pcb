@@ -46,6 +46,34 @@ class PublicCliTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             cli.design_board(Path('/tmp'), '../elsewhere')
 
+    def test_grouped_dotted_version_is_discovered_and_resolved(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            design = root / 'Designs/Current/Ionto_0.5mA_mini'
+            design.mkdir(parents=True)
+            board = design / 'Ionto_0.5mA_mini.kicad_pcb'
+            board.touch()
+            self.assertEqual(cli.design_board(root, 'Current/Ionto_0.5mA_mini'), board)
+            self.assertEqual(cli.design_board(root, 'Ionto_0.5mA_mini'), board)
+            args = cli.parser().parse_args(['--root', str(root), 'list'])
+            receipt, code = cli.dispatch(args)
+            self.assertEqual(receipt['designs'], ['Current/Ionto_0.5mA_mini'])
+            generated = design / 'variants/Generated'
+            generated.mkdir(parents=True)
+            (generated / 'Generated.kicad_pcb').touch()
+            self.assertEqual(cli.discover(root / 'Designs'), [design])
+
+    def test_ambiguous_version_requires_project_path(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for project in ['A', 'B']:
+                design = root / 'Designs' / project / 'V1'
+                design.mkdir(parents=True)
+                (design / 'V1.kicad_pcb').touch()
+            with self.assertRaisesRegex(ValueError, 'ambiguous'):
+                cli.design_board(root, 'V1')
+            self.assertEqual(cli.design_board(root, 'A/V1').parent.name, 'V1')
+
     def test_explicit_missing_runtime_does_not_fallback(self):
         with self.assertRaises(ValueError):
             cli.find_runtime('/missing/runtime', 'PCB_TEST', ['/bin/sh'])

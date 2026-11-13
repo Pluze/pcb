@@ -16,7 +16,7 @@ Keep each rule in one narrow owner:
 
 ## Repository invariants
 
-- Keep one self-contained project under `Designs/<Meaningful_Name>/`; keep engineering guidance under `.agents/skills/` and executable tools/tests under `tools/pcbflow/`.
+- Keep each self-contained KiCad version under `Designs/<Meaningful_Name>/` or `Designs/<Project>/<Version>/`; project grouping directories contain independent version directories; keep engineering guidance under `.agents/skills/` and executable tools/tests under `tools/pcbflow/`.
 - Keep the root functional. Do not place design files, exports, logs, caches, router exchanges, or one-off scripts there.
 - Use English for repository-authored names, documentation, source, comments, and metadata except when a preserved proper name or source identifier prevents ambiguity.
 - Prefer reviewable text formats. Keep KiCad native files, but do not commit Office containers when text is practical.

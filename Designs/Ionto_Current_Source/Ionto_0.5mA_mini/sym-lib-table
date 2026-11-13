@@ -1,0 +1,4 @@
+(sym_lib_table
+  (version 7)
+
+  (lib (name "Ionto_0.5mA_mini") (type "KiCad") (uri "${KIPRJMOD}/Ionto_0.5mA_mini.kicad_sym") (options "") (descr "")))

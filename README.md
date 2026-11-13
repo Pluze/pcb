@@ -5,7 +5,7 @@ Reference and experimental PCB designs built with KiCad, plus reusable agent wor
 ## Contents
 
 - [`Designs/LM555_LED_Flasher`](Designs/LM555_LED_Flasher): an all-SMT, single-sided 555 timer LED flasher adapted from a classroom reference.
-- [`Designs/Ionto_Current_Source_Core`](Designs/Ionto_Current_Source_Core): a single-channel R1218 constant-current boost prototype.
+- [`Designs/Ionto_Current_Source`](Designs/Ionto_Current_Source): current-source project versions, including the original core and the mini development variant.
 - [`Designs/Electrode_Snap_Adapter_Series`](Designs/Electrode_Snap_Adapter_Series): four circular-contact adapters and a 17-up U4 panel.
 - [`tools/pcbflow`](tools/pcbflow): public CLI, reusable engines and tests for humans and agents.
 - [`.agents/skills`](.agents/skills): engineering methods and shared design defaults.
@@ -26,7 +26,7 @@ advanced tools, output ownership and verification commands.
 
 ## Status
 
-These projects are educational references and experiments. They are not production-certified hardware. Verify component data, electrical limits, PCB fabrication rules, assembly requirements, and safety constraints before manufacturing or use.
+Educational and experimental hardware. Each design records its specifications and current validation; fabrication and use require the applicable engineering and process checks.
 
 ## Contributing
 

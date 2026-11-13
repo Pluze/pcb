@@ -4,7 +4,7 @@ Current validation snapshot for the generated circular-contact family.
 
 ## Geometry and PCB
 
-- Source labels establish back-contact diameters of 5, 10, 15, and 20 mm. The 5 mm source geometry has no complete matching square, so its 10 mm board size is a project choice.
+- Back-contact diameters: 5, 10, 15 and 20 mm. The 5 mm contact uses a 10 mm board.
 - Generated board sides are 10, 18.75, 25, and 30 mm; every front contact is 8 mm. Each board has one 1.0 mm drilled, 2.0 mm copper center interconnect.
 - KiCad 10.0.6 parses every generated board. ERC reports 0 errors and 0 warnings; DRC reports 0 violations and 0 unconnected items.
 - Fresh regeneration of the base board, four variants, and 17-board panel is byte-identical to the checked-in sources.
@@ -17,7 +17,7 @@ Current validation snapshot for the generated circular-contact family.
 
 ## Manufacturing outputs
 
-- PCB-driven U4 audit passes for the active panel package: top copper, bottom copper, one processing outline, 17 `CutInside` contours and 17 plated-design drill hits. Panel-first discovery publishes this package instead of standalone coupons.
+- PCB-driven U4 audit passes for the active panel package: top copper, bottom copper, one processing outline, 17 `CutInside` contours and 17 plated-design drill hits. The panel is the active manufacturing target.
 - PCB-driven LightBurn audit passes for the two active panel DXFs. `ezdxf` reports 0 errors and 0 fixes, and rendered front/back geometry matches the board sources.
 - CircuitPro RP 1.0 target names are `TopLayer`, `BottomLayer`, `BoardOutline`, `CutInside`, and `DrillPlated`; Gerbers omit X2 object/net attributes.
 

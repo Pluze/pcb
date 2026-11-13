@@ -14,7 +14,7 @@ import time
 if __name__ == '__main__' and not __package__:
     os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve().parents[2] / 'pcb'), *sys.argv[1:], 'gui'])
 
-from .cli import REPOSITORY, TOOL_ROOT, find_runtime
+from .cli import REPOSITORY, TOOL_ROOT, find_runtime, discover
 from .presentation import RUNNING, artifact_label, summarize
 
 ACTIONS = {
@@ -58,7 +58,7 @@ def show_gui(root=REPOSITORY):
         sys.executable,
     ])
     root = Path(root).resolve()
-    designs = [p.parent.name for p in sorted((root / 'Designs').glob('*/*.kicad_pcb')) if p.stem == p.parent.name]
+    designs = [p.relative_to(root / 'Designs').as_posix() for p in discover(root / 'Designs')]
 
     class ToolDialog(wx.Dialog):
         def __init__(self):

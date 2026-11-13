@@ -6,6 +6,10 @@ from collections import Counter
 import csv
 import json
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from designs import discover
+
 import re
 import subprocess
 import tempfile
@@ -93,12 +97,11 @@ def compare(schematic, board):
 
 def check(design, workspace, cli):
     stem = design / design.name
-    board, schematic = stem.with_suffix('.kicad_pcb'), stem.with_suffix('.kicad_sch')
+    board, schematic = Path(str(stem) + '.kicad_pcb'), Path(str(stem) + '.kicad_sch')
     # Native read-only export resolves hierarchical sheets and local library context in place.
     inputs = sorted(set(design.rglob('*.kicad_sch')) | set(design.glob('*.kicad_pro')) | set(design.glob('*.kicad_dru')) | {board})
     hashes = {p: sha256(p) for p in inputs}
-    output = workspace / design.name
-    output.mkdir()
+    output = Path(tempfile.mkdtemp(prefix=design.name + '-', dir=workspace))
     erc, netlist = output / 'erc.json', output / 'netlist.xml'
     commands = [(['sch', 'erc', '--format', 'json', '--output', str(erc), str(schematic)], 'erc'),
                 (['sch', 'export', 'netlist', '--format', 'kicadxml', '--output', str(netlist), str(schematic)], 'netlist')]
@@ -141,13 +144,7 @@ def main():
     args = parser.parse_args()
     workspace = Path(tempfile.mkdtemp(prefix='pcb-design-check-'))
     try:
-        designs = [p for p in sorted(args.root.resolve().iterdir()) if (p / (p.name + '.kicad_pcb')).is_file()]
-        if args.design:
-            names = set(args.design)
-            missing = names - {p.name for p in designs}
-            if missing:
-                raise ValueError('unknown designs: ' + ', '.join(sorted(missing)))
-            designs = [p for p in designs if p.name in names]
+        designs = discover(args.root, args.design)
         if not designs:
             raise ValueError('no saved designs found')
         results = [check(d, workspace, find_kicad_cli(args.kicad_cli)) for d in designs]

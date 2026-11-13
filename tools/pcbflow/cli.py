@@ -13,6 +13,8 @@ import tempfile
 
 TOOL_ROOT = Path(__file__).resolve().parent
 REPOSITORY = TOOL_ROOT.parent.parent
+sys.path.insert(0, str(TOOL_ROOT))
+from designs import discover
 ENGINES = {
     'workflow': ('kicad', 'pcb_workflow.py'),
     'design-check': ('kicad', 'check_design.py'),
@@ -41,12 +43,8 @@ def engine(name: str) -> Path:
 
 
 def design_board(root: Path, name: str) -> Path:
-    if Path(name).name != name or name in ('.', '..'):
-        raise ValueError('design must be one directory name under Designs')
-    board = root / 'Designs' / name / f'{name}.kicad_pcb'
-    if not board.is_file():
-        raise ValueError(f'no saved board for design {name}')
-    return board
+    design = discover(root / 'Designs', [name])[0]
+    return design / f'{design.name}.kicad_pcb'
 
 
 def find_runtime(explicit, environment, candidates, probe=None):
@@ -189,11 +187,7 @@ def adopt_candidate(root, name, receipt_path):
 
 
 def finish_design(args, root):
-    """A fixed conservative recipe covers common mixed human/agent handoffs.
-
-    This is not a workflow language: existing validators retain their decisions.
-    Failures stop the recipe and retain the current phase/evidence for local repair.
-    """
+    """Compose check, route, review, adoption, build and verification phases."""
     board = design_board(root, args.design)
     phases = ['design-check', 'clean-route-and-review']
     if not args.candidate_only:
@@ -262,8 +256,8 @@ def dispatch(args):
     if args.command == 'tools':
         return {'status': 'pass', 'tools': sorted(ENGINES)}, 0
     if args.command == 'list':
-        designs = [p.parent.name for p in sorted((root / 'Designs').glob('*/*.kicad_pcb'))
-                   if p.stem == p.parent.name]
+        designs = [p.relative_to((root / 'Designs').resolve()).as_posix()
+                   for p in discover(root / 'Designs')]
         return {'status': 'pass', 'designs': designs}, 0
     if args.command == 'doctor':
         runtime = routing_runtime(args)

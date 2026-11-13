@@ -7,8 +7,7 @@ read from Konnect.  The router uses a Manhattan grid, keeps wires outside
 symbol bodies, reserves an outward escape segment at every pin, and prevents
 different nets from sharing or crossing a grid node.
 
-This is deliberately a schematic topology router, not a PCB autorouter.  It
-does not place symbols and it does not waive rendered visual review or ERC.
+Input symbols are already placed. Review the resulting schematic render and ERC.
 """
 
 from __future__ import annotations

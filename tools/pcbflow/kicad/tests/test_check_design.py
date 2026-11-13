@@ -8,6 +8,8 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+from unittest import mock
+import check_design
 from check_design import compare, pcb_components, schematic_components, check, find_kicad_cli
 from manufacturing_discovery import extract_blocks
 
@@ -50,6 +52,20 @@ class DesignCheckTests(unittest.TestCase):
         components = schematic_components(root)
         self.assertEqual(set(components), {'R1'})
         self.assertTrue(components['R1']['dnp'])
+
+    def test_dotted_project_stem_is_not_treated_as_an_extension(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            design = root / 'Ionto_0.5mA_mini'
+            design.mkdir()
+            for suffix in ['.kicad_pcb', '.kicad_sch', '.kicad_pro']:
+                (design / (design.name + suffix)).write_text('fixture')
+            output = root / 'results'
+            output.mkdir()
+            with mock.patch.object(check_design.subprocess, 'run', side_effect=RuntimeError('stop at export')) as run:
+                with self.assertRaisesRegex(RuntimeError, 'stop at export'):
+                    check(design, output, Path('/fake/kicad-cli'))
+            self.assertEqual(run.call_args.args[0][-1], str(design / 'Ionto_0.5mA_mini.kicad_sch'))
 
     @unittest.skipUnless(os.environ.get('PCB_REVIEW_REAL') == '1', 'real KiCad opt-in')
     def test_real_schematic_value_change_is_caught_despite_clean_erc(self):

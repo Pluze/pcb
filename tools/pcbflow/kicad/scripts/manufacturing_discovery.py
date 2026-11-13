@@ -186,11 +186,27 @@ def discover_packages(design: Path, output_kind: str, selected: list[str] | None
     return packages
 
 
+def local_footprint_sources(directory: Path) -> list[Path]:
+    table = directory / 'fp-lib-table'
+    if not table.is_file():
+        return []
+    return [table, *sorted(p for p in directory.glob('*.pretty/*.kicad_mod')
+                           if p.is_file() and p.resolve().is_relative_to(directory.resolve()))]
+
+
+def stage_local_footprints(directory: Path, destination: Path) -> None:
+    for source in local_footprint_sources(directory):
+        target = destination / source.relative_to(directory)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+
+
 def stage_package_board(package: dict, destination: Path) -> None:
     """Stage the selected design rules under the export board's matching stem."""
     project = package["project"]
     if not project.is_file():
         raise ValueError(f"missing manufacturing project rules: {project.name}")
+    stage_local_footprints(project.parent, destination.parent)
     shutil.copy2(package["board"], destination)
     shutil.copy2(project, destination.with_suffix(".kicad_pro"))
     rules = project.with_suffix(".kicad_dru")

@@ -1,7 +1,6 @@
 # PCB tools
 
-One CLI for engineers and agents. Run `./pcb --help` from the checkout; no install
-step is needed. Python 3 and the installed KiCad tools provide execution. `./pcb
+One CLI for engineers and agents. Run `./pcb --help` from the checkout; Python 3 and the installed KiCad tools provide execution. `./pcb
 doctor` locates KiCad Python, Freerouting and a compatible Java runtime. Explicit
 paths use `--kicad-python`, `--java`, `--jar`, or the environment variables
 `PCB_KICAD_PYTHON`, `PCB_JAVA`, and `FREEROUTING_JAR`.
@@ -35,6 +34,8 @@ The candidate-only checkbox pauses the complete workflow for review before adopt
 | Verify the current delivery | `./pcb verify` |
 | Discover fine-grained operations | `./pcb tools`, then `./pcb tool NAME --help` |
 
+Designs may live directly under `Designs/<Name>/` or under `Designs/<Project>/<Version>/`. Use `--design Project/Version` for a grouped version; a unique version name also works. `./pcb list` and the desktop selector show the relative paths. Every saved version remains independently discoverable and validated.
+
 Put `--json` before the subcommand for structured agent output. High-level commands
 select and compose the engines automatically. Advanced tools retain their original
 arguments and focused help. The CLI and the engines share one implementation.
@@ -56,8 +57,9 @@ arguments and focused help. The CLI and the engines share one implementation.
 Use this clean-copper sequence whenever routing or pour requirements change.
 `build` compiles an already accepted routing source; it is also useful when only
 manufacturing outputs need refreshing. A failed phase leaves a receipt and the
-candidate for targeted repair. The default recipe performs the common checks as a
-set; callers do not need to choose individual low-level operations.
+candidate for targeted repair. The default recipe performs the common checks as a set.
+
+The focused `route-candidate` tool accepts `--boundary-inset MM` to reserve extra routing margin inside a rectangular DSN boundary without changing the source PCB outline. It rejects unsupported boundary geometry. Native routing workers reject malformed PCB strings/parentheses before loading KiCad. Isolated review and manufacturing snapshots preserve project-local footprint tables and `.pretty` libraries.
 
 ## Build outputs
 
@@ -71,8 +73,7 @@ Every active no-pour/pour package produces these sibling output families:
 
 All selected designs and all three families build in staging first. Validated
 output directories are replaced as one recoverable batch. The source-variant step
-precedes that batch. A process-level install error restores the previous output
-batch; the tool is not a filesystem power-loss transaction. Stale generated outputs
+precedes that batch. A process-level install error restores the previous output batch. Stale generated outputs
 are replaced only inside the owned fabrication families. Source edits, candidates
 and electrical decisions are separate from output replacement.
 
@@ -98,15 +99,12 @@ order parameters and assembly deliverables are described in each Gerber package.
 `check` runs native ERC and native XML netlist export, then compares schematic
 component values, footprint assignments and pin-to-net connectivity with the saved
 KiCad 10 PCB. Generated net names may differ; endpoint membership must agree.
-The adapter reuses the native-block reader and does not implement circuit parsing
-or geometry generation. DNP parts retain electrical connectivity; symbols excluded
+The adapter uses the native-block reader. DNP parts retain electrical connectivity; symbols excluded
 from the board are omitted. Empty schematics report parity as not applicable.
 
 The temporary `parts.csv` is a per-reference schematic inventory. Missing `MPN`
 fields are visible findings; an existing procurement `BOM.csv` is identified as a
-separate catalog. Inventory completeness does not certify catalog matching, exact
-part suitability or current stock. Reports and source hashes stay in temporary
-storage; the source design is unchanged. No transient task manifest is required.
+separate catalog. Review catalog matching, exact part suitability and current stock through the component workflow. Reports and source hashes stay in temporary storage.
 
 `verify` combines this saved-design check with manufacturing freshness and repository
 gates. `finish` stops before routing when ERC or schematic/PCB agreement fails.
@@ -121,11 +119,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools/pcbflow/routing/
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tools/pcbflow/tests -q
 ```
 
-The real tests require installed KiCad. They include stricter project-rule and
-stale-schematic fault injections, so a clean exit alone cannot satisfy acceptance.
-The endpoint adapter checks native XML netlist membership rather than generated
-net labels. Native schematic-parity output can disagree for custom symbols;
-inspect the relevant pin groups before accepting a discrepancy.
+The real tests require installed KiCad and exercise stricter project rules and stale schematic inputs. Connectivity comparison uses native XML endpoint membership. Inspect the relevant pin groups when custom symbols produce a discrepancy.
 
 Useful upstream capabilities to evaluate when a concrete requirement arises:
 

@@ -9,6 +9,9 @@ import shutil
 import tempfile
 import sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from designs import discover
+
 from manufacturing_transaction import replace_directories
 
 
@@ -39,17 +42,11 @@ def main() -> int:
     args = parse_args()
     root = args.root.resolve()
     script_dir = Path(__file__).resolve().parent
-    designs = [
-        path for path in sorted(root.iterdir())
-        if path.is_dir() and (path / f"{path.name}.kicad_pcb").is_file()
-    ]
-    if args.design:
-        wanted = set(args.design)
-        designs = [path for path in designs if path.name in wanted]
-        missing = wanted - {path.name for path in designs}
-        if missing:
-            print(f"ERROR: unknown design(s): {', '.join(sorted(missing))}", file=sys.stderr)
-            return 1
+    try:
+        designs = discover(root, args.design)
+    except ValueError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
     if not designs:
         print(f"ERROR: no PCB designs found under {root}", file=sys.stderr)
         return 1
@@ -69,7 +66,7 @@ def main() -> int:
                     return result.returncode
                 target = design
                 if args.mode == "export":
-                    target = staging_root / design.name
+                    target = staging_root / design.relative_to(root)
                     shutil.copytree(design, target, ignore=shutil.ignore_patterns(
                         'fabrication', 'archive', '.history', '*.lck', '*.kicad_prl'))
                 for exporter in EXPORTERS:
@@ -81,7 +78,7 @@ def main() -> int:
                         return result.returncode
                 if args.mode == "export":
                     for kind in ("u4", "lightburn", "gerber"):
-                        key = design.name + "/" + kind
+                        key = design.relative_to(root).as_posix() + "/" + kind
                         packages.append({"name": key, "output": design / "fabrication" / kind})
                         generated[key] = target / "fabrication" / kind
             finally:

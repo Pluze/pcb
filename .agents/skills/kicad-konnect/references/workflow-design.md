@@ -23,11 +23,9 @@ selection, multi-design fail-fast behavior and a common evidence receipt.
 
 `release-ready` checks saved-design ERC and endpoint/value/footprint agreement,
 the repository contract, manufacturing freshness, whitespace and repository growth.
-It does **not** establish exact-MPN correctness, procurement BOM validity,
-visual quality, electrical safety, or bench performance. Choose the missing gates
-from the changed artifact; never interpret a goal name as broader proof.
+Add component, visual and bench checks according to the changed artifact.
 
-## Change impact instead of restarting the lifecycle
+## Change impact
 
 | Change | Revisit | Reuse only if still valid |
 | --- | --- | --- |
@@ -38,11 +36,7 @@ from the changed artifact; never interpret a goal name as broader proof.
 | Export convention | Parser/target mapping, contours, drill counts and freshness | Accepted source-board geometry |
 | Presentation only | File validity and visual inspection | Electrical/manufacturing evidence |
 
-A requirement change invalidates downstream evidence, not every upstream fact.
-Record the reason for invalidation in a temporary checkpoint. Keep engineering
-search (placement choices, current paths, component tradeoffs) separate from
-repeatable execution (refill, checks, exports). A failed engineering gate returns
-control to the relevant decision; it does not launch another unchanged attempt.
+Revalidate affected downstream evidence after a requirement change. Preserve unchanged evidence and keep transient engineering analysis in temporary storage. Resolve the failed phase before continuing.
 
 ## Snapshot and receipt contract
 
@@ -55,19 +49,11 @@ rules first; the helper does not guess which parent's rules apply.
 The receipt includes status, input hashes, DRC category counts, source-integrity
 result, artifact locations and coverage. Nonzero exit means failure. Warnings
 remain visible and require interpretation against the design's documented waivers.
-A pass is geometric evidence, not human visual approval. Inspect the returned
-images when appearance or placement matters.
+Inspect the returned images for placement and appearance acceptance.
 
-Current review scope is saved PCB geometry. It does not copy hierarchical
-schematics, local library trees, custom model trees or external project-variable
-resources. Designs depending on those need an explicitly staged dependency bundle
-and parity/library review before delivery. Do not silently downgrade them to a
-standalone-board check. Live unsaved changes are outside the snapshot.
+Review snapshots include saved PCB geometry, sibling project/custom rules, `fp-lib-table` and project-local `.pretty` files. Stage hierarchical schematics, custom model trees and external project resources explicitly when a check requires them. Save editor changes before verification.
 
-Review evidence is intentionally uncached: deleting temporary renders or changing
-external libraries must not leave a reusable success pointing to nonexistent or
-stale artifacts. Existing manufacturing caching remains limited to its declared
-inputs. Full details belong in temporary storage, not the receipt or Git.
+Review generates fresh temporary artifacts on every invocation. Manufacturing caching uses declared source/tool inputs. Keep verbose details in temporary storage and compact evidence in the receipt.
 
 ## Small interfaces, independent acceptance
 
@@ -75,12 +61,9 @@ inputs. Full details belong in temporary storage, not the receipt or Git.
   only for isolation, transaction boundaries, rule preservation and evidence.
 - Validate negative cases: missing project, malformed report, stricter project
   rules, stale workspace, missing output, failed child process and source change.
-- Measure model-visible call counts, output size and wall time separately. A
-  larger honest receipt can be preferable to a smaller result that hides rules.
-- Use both A/B orders and the same coverage. A manufacturing benchmark cannot
-  prove interactive placement quality or reduced reasoning/token consumption.
-- External libraries and skills are candidates, not authority. Prefer a pinned
-  minimal trial with independent KiCad checks over installing a competing stack.
+- Measure model-visible call counts, output size and wall time separately. Include the inputs and checks required to assess the result.
+- Use both A/B orders and the same coverage. Measure manufacturing and interactive-placement tasks separately.
+- Evaluate external dependencies in a pinned minimal trial with independent KiCad checks.
 
 See the [tool guide](../../../../tools/pcbflow/README.md#verification-and-reference-tools)
 for repeatable verification commands and external reference tools.

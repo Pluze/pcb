@@ -11,6 +11,9 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from manufacturing_discovery import local_footprint_sources, stage_local_footprints
 
 
 def parse_args() -> argparse.Namespace:
@@ -100,9 +103,12 @@ def review(board: Path, output_dir: Path, cli: Path) -> dict:
     rules = board.with_suffix(".kicad_dru")
     if rules.is_file():
         sources.append(rules)
+    sources += local_footprint_sources(board.parent)
     source_hashes = {path: sha256(path) for path in sources}
     for path in sources:
-        shutil.copy2(path, workspace / path.name)
+        target = workspace / path.relative_to(board.parent)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(path, target)
     staged = workspace / board.name
     output_dir = workspace
     report = output_dir / "drc.json"

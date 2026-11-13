@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'kicad' / 'scripts'))
-from manufacturing_discovery import extract_blocks
+from manufacturing_discovery import extract_blocks, stage_local_footprints
 from headless_pcb_review import find_kicad_cli, review, sha256
 from routing_metrics import metrics
 from routing_finish import finish
@@ -53,6 +53,31 @@ def constrain_dsn(text: str, clearance_mm: float) -> str:
     return re.sub(r'\(clearance ([\d.]+) \(type smd_smd\)\)', clamp, text)
 
 
+def inset_rectangular_boundary(text: str, inset_mm: float) -> str:
+    if inset_mm == 0:
+        return text
+    import re
+    boundaries = extract_blocks(text, 'boundary')
+    if len(boundaries) != 1:
+        raise ValueError('boundary inset requires one rectangular DSN boundary')
+    paths = extract_blocks(boundaries[0], 'path')
+    if len(paths) != 1 or not re.match(r'\(path\s+pcb\s+0\s', paths[0]):
+        raise ValueError('boundary inset requires a zero-width rectangular pcb path')
+    tokens = paths[0][1:-1].split()
+    values = list(map(float, tokens[3:]))
+    points = list(zip(values[::2], values[1::2]))
+    xs, ys = sorted({x for x, y in points}), sorted({y for x, y in points})
+    if len(points) != 5 or points[0] != points[-1] or len(xs) != 2 or len(ys) != 2:
+        raise ValueError('boundary inset supports a closed rectangle only')
+    inset = inset_mm * 1000
+    if inset <= 0 or 2 * inset >= min(xs[1]-xs[0], ys[1]-ys[0]):
+        raise ValueError('invalid boundary inset')
+    mapped = [(x + inset if x == xs[0] else x - inset,
+               y + inset if y == ys[0] else y - inset) for x, y in points]
+    path = '(path pcb 0 ' + ' '.join(f'{x:g} {y:g}' for x, y in mapped) + ')'
+    return text.replace(paths[0], path, 1)
+
+
 def geometry_signature(text: str) -> dict:
     # Exact native blocks: imported routing may not modify assembly or mechanics.
     return {kind: sorted(extract_blocks(text, kind)) for kind in
@@ -70,11 +95,43 @@ def run(command: list[str], log: Path, timeout: int) -> None:
         raise RuntimeError(f'{log.stem} exited {result.returncode}; inspect {log}')
 
 
+def validate_native_input(text: str) -> None:
+    """Reject broken quoted strings/parentheses before handing a board to C++."""
+    depth = 0
+    quoted = escaped = False
+    roots = 0
+    for char in text:
+        if quoted:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                quoted = False
+        elif char == '"':
+            quoted = True
+        elif char == '(':
+            if depth == 0:
+                roots += 1
+            depth += 1
+        elif char == ')':
+            depth -= 1
+            if depth < 0:
+                raise ValueError('invalid PCB: unmatched closing parenthesis')
+        elif depth == 0 and not char.isspace():
+            raise ValueError('invalid PCB: text outside root expression')
+    if quoted or depth or roots != 1 or not text.lstrip().startswith('(kicad_pcb'):
+        raise ValueError('invalid PCB: incomplete quoted string or root expression')
+
+
 def worker(mode: str, board: Path, exchange: Path) -> None:
+    validate_native_input(board.read_text())
     import wx
     app = wx.App(False)
     import pcbnew
     native = pcbnew.LoadBoard(str(board))
+    if native is None:
+        raise ValueError('KiCad refused to parse the board; native export cancelled')
     if mode == 'export':
         pcbnew.SaveBoard(str(board), native)
         if not pcbnew.ExportSpecctraDSN(native, str(exchange)):
@@ -95,10 +152,12 @@ def build(args, workspace: Path) -> dict:
         raise ValueError('board and sibling project are required')
     if any('(keepout' in z for z in extract_blocks(source.read_text(), 'zone')):
         raise ValueError('rule-area/keepout staging requires an explicitly reviewed adapter; refusing to discard it')
+    validate_native_input(source.read_text())
     hashes = {p: sha256(p) for p in sources}
     board = workspace / source.name
     for p in sources:
         shutil.copy2(p, workspace / p.name)
+    stage_local_footprints(source.parent, workspace)
     board.write_text(strip_routing(source.read_text()))
     if any(extract_blocks(board.read_text(), k) for k in ('segment', 'arc', 'via', 'zone')):
         raise ValueError('stale routing survived snapshot preparation')
@@ -107,7 +166,7 @@ def build(args, workspace: Path) -> dict:
     run([str(args.kicad_python), script, '--worker', 'export', str(board), str(dsn)],
         workspace / 'export.log', 60)
     preserved_geometry = geometry_hash(board.read_text())
-    dsn.write_text(constrain_dsn(dsn.read_text(), args.clearance))
+    dsn.write_text(inset_rectangular_boundary(constrain_dsn(dsn.read_text(), args.clearance), args.boundary_inset))
     runtime = workspace / 'runtime'
     runtime.mkdir()
     run([str(args.java), '-Djava.awt.headless=true', '-jar', str(args.jar),
@@ -152,6 +211,7 @@ def main() -> int:
     parser.add_argument('--passes', type=int, default=30, choices=range(1, 101), metavar='1..100')
     parser.add_argument('--min-width', type=float, default=0.25)
     parser.add_argument('--clearance', type=float, default=0.20)
+    parser.add_argument('--boundary-inset', type=float, default=0.0, help='additional routing margin inside a rectangular board boundary, mm')
     args = parser.parse_args()
     workspace = Path(tempfile.mkdtemp(prefix='pcb-freerouting-'))
     try:

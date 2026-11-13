@@ -35,7 +35,11 @@ README.md
 
 Expose reusable execution through `./pcb`; keep engineering guidance in skills.
 
-Store every KiCad project under `Designs/<Meaningful_Name>/`. Use the same stem for the directory and the `.kicad_pro`, `.kicad_sch`, and `.kicad_pcb` files. Place intentional previews under `assets/` and project-specific Konnect preferences under `.konnect/`.
+Store each independent KiCad project under `Designs/<Meaningful_Name>/` or `Designs/<Project>/<Version>/`. A grouping directory holds versions and an optional index, while each version owns its sources, documentation, assets and manufacturing outputs. Follow `Designs/AGENTS.md` for the directory contract. Use the same stem for the directory and the `.kicad_pro`, `.kicad_sch`, and `.kicad_pcb` files. Place intentional previews under `assets/` and project-specific Konnect preferences under `.konnect/`.
+
+## Design Documentation Boundary
+
+Design records contain final specifications, interfaces, source/procurement identities, current verification results and factual acceptance limits. At completion, audit repository text for relevance and remove discussion transcripts, option comparisons, tradeoff narratives, superseded analysis, redundant disclaimers and unnecessary negative or defensive wording. Keep actionable requirements in their narrow owner and write instructions directly.
 
 ## Temporary-File Policy
 
@@ -52,7 +56,7 @@ Never commit editor locks, `.kicad_prl`, autosaves, backup directories, DSN/SES 
 ## Create a New Design
 
 1. Choose a meaningful functional name before creating files.
-2. Create `Designs/<Name>/` with matching KiCad stems, `README.md`, `VALIDATION.md`, `assets/`, and optional `.konnect/project.json`.
+2. Create the selected standalone or grouped version directory with matching KiCad stems, `README.md`, `VALIDATION.md`, `assets/`, and optional `.konnect/project.json`.
 3. Write the design contract: function, supply range, interfaces, known parts, fabrication assumptions, layer count, assembly method, and source references.
 4. Separate verified facts from interpretations and unresolved questions.
 5. Reuse a previous design only after identifying which constraints genuinely match; never copy its values or rules by proximity alone.
@@ -112,7 +116,7 @@ Before committing:
 1. define the intended batch and state the role of every candidate file;
 2. inspect status and separate unrelated user work;
 3. remove or leave unstaged superseded assets, duplicate renders, intermediate screenshots, internal discussion, rejected alternatives, chronological decision churn, transient reports, and incidental generated files;
-4. retain only necessary sources, current evidence, final reader-facing artifacts, and concise documentation of accepted rationale and unresolved risk;
+4. retain necessary sources, current evidence, final reader-facing artifacts, specifications and factual acceptance limits;
 5. search candidates for secrets, absolute personal paths, debug residue, locks, caches, nested repositories, and router exchanges;
 6. stage explicit paths and inspect `git diff --cached --name-status` so every staged file is intentional;
 7. inspect `git diff --cached --check` and the complete cached diff, unstaging any file without a clear role in the batch;

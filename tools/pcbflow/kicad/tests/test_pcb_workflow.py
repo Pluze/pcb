@@ -56,6 +56,26 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn("--design", phases[1].command)
             self.assertIn("Example", phases[1].command)
 
+    def test_grouped_selection_propagates_to_saved_file_engines(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            design = self.make_repo(root)
+            grouped = root / 'Designs/Project/Example'
+            grouped.parent.mkdir()
+            design.rename(grouped)
+            designs = workflow.discover_designs(root, ['Project/Example'])
+            self.assertEqual(designs, [grouped])
+            phases = workflow.phase_plan(root, 'release-ready', False, designs)
+            self.assertIn('Project/Example', phases[1].command)
+
+    def test_same_version_name_has_independent_review_and_cache_identity(self):
+        root = Path('/repo')
+        designs = [root / 'Designs/A/V1', root / 'Designs/B/V1']
+        phases = workflow.phase_plan(root, 'pcb-review', False, designs)
+        self.assertNotEqual(phases[1].name, phases[2].name)
+        self.assertNotEqual(workflow.cache_key(phases[1], [designs[0]]),
+                            workflow.cache_key(phases[1], [designs[1]]))
+
     def test_schematic_goal_builds_route_and_validation_phases(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
