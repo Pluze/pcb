@@ -1,0 +1,26 @@
+%TF.GenerationSoftware,KiCad,Pcbnew,10.0.6*%
+%TF.CreationDate,2026-12-08T16:34:10-06:00*%
+%TF.ProjectId,Ionto_0.5mA_mini_device,496f6e74-6f5f-4302-9e35-6d415f6d696e,rev?*%
+%TF.SameCoordinates,Original*%
+%TF.FileFunction,Copper,L2,Bot*%
+%TF.FilePolarity,Positive*%
+%FSLAX46Y46*%
+G04 Gerber Fmt 4.6, Leading zero omitted, Abs format (unit mm)*
+G04 Created by KiCad (PCBNEW 10.0.6) date 2026-12-08 16:34:10*
+%MOMM*%
+%LPD*%
+G01*
+G04 APERTURE LIST*
+%TA.AperFunction,ViaPad*%
+%ADD10C,0.800000*%
+%TD*%
+G04 APERTURE END LIST*
+D10*
+%TO.N,Net-(J2-Pin_1)*%
+X69295000Y-44910000D03*
+X57865000Y-60740000D03*
+X81695000Y-53100000D03*
+%TO.N,Net-(J2-Pin_2)*%
+X78335000Y-61700000D03*
+%TD*%
+M02*

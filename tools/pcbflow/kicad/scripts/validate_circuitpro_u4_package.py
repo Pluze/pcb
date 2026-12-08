@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_left, bisect_right
 import re
 import sys
 from pathlib import Path
@@ -16,10 +17,11 @@ ALL_MACHINE_FILES = {
 GERBER_SUFFIXES = {".gtl", ".gbl", ".gm1", ".gm2"}
 DRILL_COORDINATE = re.compile(r"^X[-+]?\d+(?:\.\d+)?Y[-+]?\d+(?:\.\d+)?(?:G85.*)?$")
 GERBER_DRAW = re.compile(
-    r"^(?:G0[123])?(?:X(?P<x>-?\d+))?(?:Y(?P<y>-?\d+))?"
+    r"^(?P<mode>G0[123])?(?:X(?P<x>-?\d+))?(?:Y(?P<y>-?\d+))?"
     r"(?:I-?\d+)?(?:J-?\d+)?D0?(?P<op>[12])\*$"
 )
 GERBER_FORMAT = re.compile(r"^%FS.*\*%$", re.MULTILINE)
+GERBER_EQUAL_PRECISION = re.compile(r"^%FSLAX\d(\d)Y\d\1\*%$", re.MULTILINE)
 GERBER_UNITS = re.compile(r"^%MO(?:MM|IN)\*%$", re.MULTILINE)
 GERBER_APERTURE = re.compile(r"^%ADD\d+", re.MULTILINE)
 DRILL_UNITS = re.compile(r"^(?:METRIC|INCH)(?:,.*)?$", re.MULTILINE)
@@ -65,22 +67,55 @@ def contour_components(content: str) -> tuple[int, int]:
     """Count connected contour components and components with open endpoints."""
     current_x = 0
     current_y = 0
+    mode = "G01"
     edges: list[tuple[tuple[int, int], tuple[int, int]]] = []
+    arc_endpoints: set[tuple[int, int]] = set()
     for raw_line in content.splitlines():
-        match = GERBER_DRAW.match(raw_line.strip())
+        line = raw_line.strip()
+        if line in {"G01*", "G02*", "G03*"}:
+            mode = line[:-1]
+            continue
+        match = GERBER_DRAW.match(line)
         if not match:
             continue
+        mode = match.group("mode") or mode
         next_x = int(match.group("x")) if match.group("x") is not None else current_x
         next_y = int(match.group("y")) if match.group("y") is not None else current_y
         next_point = (next_x, next_y)
         if match.group("op") == "1" and next_point != (current_x, current_y):
             edges.append(((current_x, current_y), next_point))
+            if mode in {"G02", "G03"}:
+                arc_endpoints.update(((current_x, current_y), next_point))
         current_x, current_y = next_point
 
     adjacency: dict[tuple[int, int], list[tuple[int, int]]] = {}
     for start, end in edges:
         adjacency.setdefault(start, []).append(end)
         adjacency.setdefault(end, []).append(start)
+
+    precision = GERBER_EQUAL_PRECISION.search(content)
+    units = GERBER_UNITS.search(content)
+    if precision and units and arc_endpoints:
+        millimetres_per_unit = 1 if units.group() == "%MOMM*%" else 25.4
+        # KiCad independently rounds arc endpoints and adjacent line endpoints.
+        tolerance = 0.0001 * 10 ** int(precision[1]) / millimetres_per_unit
+        endpoints = sorted(node for node, neighbors in adjacency.items() if len(neighbors) == 1)
+        x_coordinates = [x for x, _ in endpoints]
+        matches = {}
+        for node in endpoints:
+            x, y = node
+            start = bisect_left(x_coordinates, x - tolerance)
+            end = bisect_right(x_coordinates, x + tolerance)
+            nearby = [
+                other for other in endpoints[start:end]
+                if other != node and (other[0] - x) ** 2 + (other[1] - y) ** 2 <= tolerance ** 2
+            ]
+            if len(nearby) == 1:
+                matches[node] = nearby[0]
+        for node, other in matches.items():
+            if node < other and matches.get(other) == node and {node, other} & arc_endpoints:
+                adjacency[node].append(other)
+                adjacency[other].append(node)
     components = 0
     open_components = 0
     unseen = set(adjacency)

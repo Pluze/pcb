@@ -1,0 +1,8 @@
+{
+  "manufacturing": {
+    "copper_pour_variants": {
+      "enabled": false,
+      "reason": "The saved front-copper zone defines the C-arm electrode artwork. Back copper is processed separately."
+    }
+  }
+}
